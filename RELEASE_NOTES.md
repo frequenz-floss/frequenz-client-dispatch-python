@@ -2,14 +2,11 @@
 
 ## Summary
 
-Dispatch streams now have no deadline by default and rely on gRPC keepalive to
-detect dead connections.
+Dispatch streams now have no deadline by default and rely on gRPC keepalive to detect dead connections.
 
 ## Upgrading
 
-- `DispatchApiClient` no longer sets a five-minute stream deadline by default.
-  Pass a `timedelta` as `stream_timeout` to keep a finite deadline. The public
-  `stream_timeout` property now returns `None` when no deadline is configured.
+- `DispatchApiClient` no longer sets a five-minute stream deadline by default. Pass a `timedelta` as `stream_timeout` to keep a finite deadline. The public `stream_timeout` property now returns `None` when no deadline is configured.
 
 ## New Features
 
@@ -17,5 +14,5 @@ detect dead connections.
 
 ## Bug Fixes
 
-- Remove the default stream deadline that forced healthy subscriptions to reconnect
-  every five minutes. Explicit stream timeouts remain supported.
+- Remove the default stream deadline that forced healthy subscriptions to reconnect every five minutes. Explicit stream timeouts remain supported.
+- `DispatchApiClient.disconnect()` (and exiting the client as an async context manager) now stops every stream started with `stream()`, instead of leaving their background tasks running and retrying forever.

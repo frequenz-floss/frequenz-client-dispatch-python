@@ -7,7 +7,15 @@ from __future__ import annotations
 
 import warnings
 from datetime import datetime, timedelta
-from typing import Any, AsyncIterator, Awaitable, Iterable, Iterator, Literal, cast
+from typing import (
+    Any,
+    AsyncIterator,
+    Awaitable,
+    Iterable,
+    Iterator,
+    Literal,
+    cast,
+)
 
 # pylint: disable-next=no-name-in-module
 from frequenz.api.common.v1alpha8.pagination.pagination_params_pb2 import (
@@ -119,6 +127,32 @@ class DispatchApiClient(BaseApiClient[dispatch_pb2_grpc.MicrogridDispatchService
         self._stream_timeout_seconds = (
             stream_timeout.total_seconds() if stream_timeout is not None else None
         )
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: Any | None,
+    ) -> bool | None:
+        """Disconnect from the server, stopping any running streams first.
+
+        `BaseApiClient.disconnect()` and the async context manager (`async with`)
+        both exit through this method, so streams started with `stream()` are
+        always stopped, whether the client is disconnected explicitly or by
+        leaving a `with` block.
+
+        Args:
+            exc_type: The type of the exception raised, if any.
+            exc_val: The exception raised, if any.
+            exc_tb: The traceback of the exception raised, if any.
+
+        Returns:
+            Whatever the base class returns for the same arguments.
+        """
+        for broadcaster in self._streams.values():
+            await broadcaster.stop()
+        self._streams.clear()
+        return await super().__aexit__(exc_type, exc_val, exc_tb)
 
     @property
     def call_timeout(self) -> timedelta:
