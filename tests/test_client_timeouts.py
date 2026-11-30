@@ -121,3 +121,34 @@ async def test_transient_stream_failure_retries(mocker: MockerFixture) -> None:
 
     broadcaster = client._streams[MicrogridId(1)]  # pylint: disable=protected-access
     await broadcaster.stop()
+
+
+async def test_disconnect_stops_streams(mocker: MockerFixture) -> None:
+    """Test that disconnecting the client stops any streams still running."""
+    stream_open = asyncio.Event()
+
+    async def open_stream() -> AsyncIterator[StreamMicrogridDispatchesResponse]:
+        stream_open.set()
+        # Block forever, like a real stream would while the connection is alive.
+        await asyncio.Event().wait()
+        yield StreamMicrogridDispatchesResponse()  # pragma: no cover
+
+    stub = MagicMock()
+    stub.StreamMicrogridDispatches.return_value = open_stream()
+    mocker.patch.object(
+        DispatchApiClient, "stub", new_callable=PropertyMock, return_value=stub
+    )
+    client = DispatchApiClient(
+        server_url="grpc://example.com", auth_key="key", connect=False
+    )
+
+    client.stream(MicrogridId(1))
+    await asyncio.wait_for(stream_open.wait(), timeout=1)
+
+    broadcaster = client._streams[MicrogridId(1)]  # pylint: disable=protected-access
+    assert broadcaster.is_running
+
+    await asyncio.wait_for(client.disconnect(), timeout=5)
+
+    assert not broadcaster.is_running
+    assert not client._streams  # pylint: disable=protected-access
