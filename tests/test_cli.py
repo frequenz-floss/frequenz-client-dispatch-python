@@ -3,14 +3,13 @@
 
 """Test the dispatch CLI."""
 
-from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Generator, Literal
 from unittest.mock import patch
 
 import pytest
+import time_machine
 from asyncclick.testing import CliRunner
-from tzlocal import get_localzone
 
 from frequenz.client.common.microgrid import MicrogridId
 from frequenz.client.common.microgrid.electrical_components import (
@@ -441,6 +440,9 @@ async def test_list_command(
         ),
     ],
 )
+# Use a timestamp because an aware datetime would also change the local timezone,
+# which the CLI uses to parse times.
+@time_machine.travel(TEST_NOW.timestamp(), tick=False)
 async def test_create_command(
     runner: CliRunner,
     fake_client: FakeClient,
@@ -457,22 +459,6 @@ async def test_create_command(
     """Test the create command."""
     args.insert(0, "--raw")
     result = await runner.invoke(cli, args, env=ENVIRONMENT_VARIABLES)
-    now = datetime.now(get_localzone())
-
-    if (
-        expected_reccurence is not None
-        and expected_reccurence.end_criteria is not None
-        and expected_reccurence.end_criteria.until is not None
-    ):
-        expected_reccurence = replace(
-            expected_reccurence,
-            end_criteria=replace(
-                expected_reccurence.end_criteria,
-                until=(now + (expected_reccurence.end_criteria.until - TEST_NOW))
-                .astimezone(timezone.utc)
-                .replace(microsecond=0),
-            ),
-        )
 
     assert "id" in result.output
     assert result.exit_code == expected_return_code
@@ -488,19 +474,11 @@ async def test_create_command(
     assert created_dispatch.type == expected_type
 
     if isinstance(expected_start_time_delta, timedelta):
-        assert created_dispatch.start_time.timestamp() == pytest.approx(
-            (now + expected_start_time_delta).astimezone(timezone.utc).timestamp(),
-            abs=2,
-        )
+        assert created_dispatch.start_time == TEST_NOW + expected_start_time_delta
     else:
-        assert created_dispatch.start_time.timestamp() == pytest.approx(
-            now.astimezone(timezone.utc).timestamp(), abs=2
-        )
+        assert created_dispatch.start_time == TEST_NOW
 
-    assert created_dispatch.duration and (
-        created_dispatch.duration.total_seconds()
-        == pytest.approx(expected_duration.total_seconds(), abs=2)
-    )
+    assert created_dispatch.duration == expected_duration
     assert created_dispatch.target == expected_target
     assert created_dispatch.recurrence == expected_reccurence
 
