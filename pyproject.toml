@@ -57,7 +57,7 @@ email = "floss@frequenz.com"
 cli = [
   "asyncclick == 8.4.2.1",
   "prompt-toolkit == 3.0.53",
-  "parsedatetime == 2.6",
+  "parsedatetime == 2.8",
   "tzlocal == 5.4.5",
 ]
 
@@ -92,7 +92,7 @@ dev-mypy = [
   "types-protobuf == 7.37.0.20261227",
   "types-python-dateutil == 2.9.0.20261223",
 ]
-dev-noxfile = ["nox == 2026.10.20", "frequenz-repo-config[lib] == 0.19.0"]
+dev-noxfile = ["nox == 2026.12.24", "frequenz-repo-config[lib] == 0.19.0"]
 dev-pylint = [
   "pylint == 4.2.1",
   # For checking the noxfile, docs/ script, and tests
@@ -106,7 +106,7 @@ dev-pytest = [
   "pytest-asyncio == 1.5.0",
   "async-solipsism == 0.10",
   "time-machine == 3.6.0",
-  "hypothesis == 6.177.1",
+  "hypothesis == 6.179.0",
   "frequenz-client-dispatch[cli]",
 ]
 dev = [
