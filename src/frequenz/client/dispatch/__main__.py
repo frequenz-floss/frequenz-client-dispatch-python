@@ -16,12 +16,12 @@ import grpc
 from frequenz.channels import Receiver
 from prompt_toolkit import PromptSession
 from prompt_toolkit.completion import NestedCompleter
-from prompt_toolkit.history import FileHistory
 from prompt_toolkit.patch_stdout import patch_stdout
 from prompt_toolkit.shortcuts import CompleteStyle
 
 from frequenz.client.common.microgrid import MicrogridId
 
+from ._cli_history import create_history
 from ._cli_types import (
     FuzzyDateTime,
     FuzzyIntRange,
@@ -683,8 +683,7 @@ async def delete(
 
 async def interactive_mode(url: str, auth_key: str, sign_secret: str | None) -> None:
     """Interactive mode for the CLI."""
-    hist_file = os.path.expanduser("~/.dispatch_cli_history.txt")
-    session: PromptSession[str] = PromptSession(history=FileHistory(filename=hist_file))
+    session: PromptSession[str] = PromptSession(history=create_history())
 
     user_commands = [
         "list",
